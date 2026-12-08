@@ -1,0 +1,42 @@
+== EVIDENCIA alumno=E039 hora=2026-12-08T20:25:16Z origen=t6/salud
+== EVIDENCIA contenedor=d4d72c62904d dbid=1509902213 arranque=2026-12-08T20:19:01 scn=8607705
+== 1 · Carga frente a capacidad: AAS por minuto (V$CON_SYSMETRIC_HISTORY) y CPU_COUNT ==
+
+MINUT        AAS
+----- ----------
+20:21          0
+20:22          0
+20:23        .06
+20:24        .14
+20:25        .02
+
+SEMAFORO
+----------------------------------------------------------------------------------------------------
+VERDE    AAS máximo .1 con CPU_COUNT 2: hay holgura
+== 2 · En qué se va el tiempo (ASH, muestras de 1 s de sesiones activas de esta PDB) ==
+
+WAIT_CLASS     EVENTO                                     MUESTRAS    PCT
+-------------- ---------------------------------------- ---------- ------
+CPU            ON CPU                                           11   84.6
+Configuration  log buffer space                                  1    7.7
+User I/O       db file sequential read                           1    7.7
+== 3 · Quién lo consume: SQL_ID y módulo con más muestras ==
+
+SQL_ID        MODULE           ACTION           MUESTRAS    PCT TEXTO
+------------- ---------------- -------------- ---------- ------ --------------------------------------------
+afcz0dh295hzp SYS_AUTO_STS_MOD CAPTURE_CURSOR          1    7.7  SELECT /*+ first_rows(1) */ sql_id, force_m
+              ULE              _CACHE
+
+bj1mt6pa09d3p MMON_SLAVE       AutoTask Dispa          1    7.7  BEGIN    DBMS_SCHEDULER.SET_JOB_ARGUMENT_VA
+                               tcher
+
+0sq32z68ds1w6 dbms_stats: gath "T6"."IX_T6_PE          1    7.7 select /*+ opt_param('_optimizer_use_auto_in
+              er index stats   D_FECHA"
+
+5b6ttdxc1k8ah dbms_stats: gath "T6"."PK_T6_PE          1    7.7
+              er index stats   DIDO"
+
+1brp4kb02kbjs sqlplus@d4d72c62                         1    7.7
+              904d (TNS V1-V3)
+
+-- Siguiente paso: con el SQL_ID de arriba, «t6 plan SQL_ID» (playbook PB-2). Con esperas de una sola clase, PB-1 rama 2.
