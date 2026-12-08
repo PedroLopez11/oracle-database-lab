@@ -1,0 +1,4 @@
+== EVIDENCIA alumno=E039 hora=2026-12-08T21:49:33Z origen=t6/INC-607_romper
+== EVIDENCIA contenedor=d4d72c62904d dbid=1509902213 arranque=2026-12-08T20:19:01 scn=8637373
+== INC-607 · romper · alumno E039 · semilla 39
+Roto: el historial de pedidos del cliente (módulo atencion_cliente) ya no va como ayer.
