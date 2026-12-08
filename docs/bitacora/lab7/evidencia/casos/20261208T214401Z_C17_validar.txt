@@ -1,0 +1,9 @@
+== EVIDENCIA alumno=E039 hora=2026-12-08T21:44:01Z origen=t6/C17_validar
+== EVIDENCIA contenedor=d4d72c62904d dbid=1509902213 arranque=2026-12-08T20:19:01 scn=8634250
+   carga C17_V2: 3 sesiones de la aplicación durante 120 s ...
+   carga C17_V2 terminada
+OK    SLO de la búsqueda: p95 V2 = .71 ms (< 20) · antes 153.9 ms
+OK    Capacidad con la misma carga: 33390 búsquedas frente a 3029
+OK    AWR (deltas del intervalo): lecturas por ejecución 100 en V2 frente a 5253 en V1
+OK    Línea base ANTES y DESPUES registradas (t6 base ver C17)
+OK    La V2 usa el índice IX_T6_PED_CP
