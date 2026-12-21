@@ -87,19 +87,47 @@ casos/20261221T124046Z_C14_diagnosticar.txt
 
 ## Parte C · C05 · ORA-01555
 1. Tamaño del undo, AUTOEXTENSIBLE, UNDO_RETENTION y a qué segundo falló el informe. ¿Qué dicen MAXQUERYLEN y SSOLDERRCNT de V$UNDOSTAT?
+
+UNDO_L8: 10 MB, AUTOEXTENSIBLE NO, UNDO_RETENTION 900 s. El informe falló a los 21,2 s («tras 1 filas»), mientras los lotes terminaron en 1,41 s. En la franja 12:37–12:41 de V$UNDOSTAT, SSOLDERRCNT = 1 (un ORA-01555) y MAXQUERYLEN = 0: la consulta que falló no llegó a quedar registrada como consulta larga. El undo estaba casi todo UNEXPIRED (9 MB). 
+casos/20261221T124124Z_C05_entender.txt, casos/20261221T124125Z_C05_diagnosticar.txt
+
 2. ¿Quién sufre el error y quién lo provoca? ¿Por qué RETENTION GUARANTEE no es gratis?
+
+Lo sufre el lector (el informe), pero lo provocan los escritores (los lotes): confirman cada 1000 filas, su undo deja de estar activo y se reutiliza, porque el tablespace no puede crecer. RETENTION GUARANTEE impide reutilizar ese undo UNEXPIRED, así que protege al lector, pero entonces son los escritores los que se quedan sin espacio (ORA-30036).
+casos/20261221T124210Z_C05_validar.txt
 
 ## Parte C · C06 · ORA-30036
 1. Bloques y MB de undo que necesitaba la carga (USED_UBLK) y tamaño del undo cuando falló.
+
+La carga necesitó 5651 bloques (44,1 MB) de undo (USED_UBLK). Cuando falló (ORA-30036 a los 0,57 s), el undo era de 10 MB fijo (8,4 MB UNEXPIRED, 0,6 EXPIRED), con NOSPACEERRCNT = 1 en V$UNDOSTAT.
+casos/20261221T124214Z_C06_entender.txt, casos/20261221T124215Z_C06_diagnosticar.txt, casos/20261221T124240Z_C06_validar.txt
+
 2. ¿Qué pasaría con la atomicidad si partieras la carga en lotes con COMMIT? ¿Cuándo lo aceptarías?
+
+Al partir la carga en lotes con COMMIT, dejaría de ser atómica: si falla a la mitad, una parte queda confirmada y la otra no, y habría que saber reanudarla. Además, los lectores concurrentes tendrían más riesgo de ORA-01555. Lo aceptaría si la carga es idempotente o reanudable (marca de lote o de progreso) y nadie necesita ver el cambio «todo o nada».
 
 ## Parte C · C12 · Recuperación de la instancia
 1. ¿Qué valores tenían las cuentas 1 y 2 tras la caída y por qué una sobrevive y la otra no? Copia las líneas del alert log que lo prueban.
+
+Tras arrancar: cuenta 1 = 1111 (confirmada) y cuenta 2 = 1000 (su 2222 no estaba confirmado y se deshizo). Alert log: Shutting down Oracle instance (abort), Instance terminated by USER, Started redo application, Completed redo application of 8.89MB y Completed crash recovery. 
+casos/20261221T124312Z_C12_diagnosticar.txt, casos/20261221T124332Z_C12_solucionar.txt, casos/20261221T124334Z_C12_validar.txt
+
 2. ¿Qué parte hace el roll forward (redo) y qué parte el rollback (undo)? ¿Por qué no hubo que restaurar nada?
+
+El roll forward aplica todo el redo en línea, incluido lo no confirmado, y deja los bloques como estaban al caer. Después la base se abre y el rollback usa el undo para deshacer las transacciones no confirmadas (SMON o la sesión que tropieza con ellas). No hubo que restaurar porque no se perdió ningún fichero: solo cayó la instancia, y los redo en línea bastan.
+
 
 ## Parte C · C15 · Flashback, undo temporal y cambio de undo
 1. SCN anotado, filas de la cuenta 77 antes del borrado, después y recuperadas con AS OF SCN. ¿Hasta cuándo habrías podido recuperarlas?
+
+SCN anotado: 8679579. Movimientos de la cuenta 77: 20 antes, 0 después del DELETE y 20 recuperados con INSERT … SELECT … AS OF SCN. Se podían recuperar mientras el undo del DELETE no se reutilizara: como mínimo durante UNDO_RETENTION = 900 s (15 min), sin garantía porque la retención es NOGUARANTEE.
+casos/20261221T124255Z_C15_diagnosticar.txt, casos/20261221T124257Z_C15_solucionar.txt, casos/20261221T124258Z_C15_validar.txt
+
 2. Redo generado por la carga en la tabla temporal con TEMP_UNDO_ENABLED = FALSE y = TRUE. Al cambiar UNDO_TABLESPACE, ¿qué estado tenían los segmentos del undo antiguo y del nuevo?
+
+Redo del INSERT de 20 000 filas en la tabla temporal: 124 708 bytes con FALSE y 280 bytes con TRUE. Al cambiar a UNDO_L8B: UNDOTBS1 tenía 10 segmentos OFFLINE y UNDO_L8B 10 ONLINE. Si hubiera transacciones activas en el undo viejo, sus segmentos quedarían PENDING OFFLINE.
+casos/20261221T124255Z_C15_diagnosticar.txt
+
 
 ## Parte D · Incidente 1 · INC-8NN
 - **Síntoma (con números):**
