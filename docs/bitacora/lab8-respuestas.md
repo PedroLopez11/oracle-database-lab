@@ -159,4 +159,8 @@ casos/20261221T124255Z_C15_diagnosticar.txt
 
 ## Parte E · Reflexión
 1. De los once casos ★, ¿cuál se parece más a algo que hayas visto en una aplicación real o en tus prácticas? ¿Qué harías distinto ahora?
-2. Un caso sin ★ (C07, C08, C10 o C11) que hayas hecho y qué aprendiste de él (opcional, cuenta para la certificación).
+
+El caso C01, en asignaturas cómo Desarrollo de aplicaciones distrubuidas, siempre que trabajábamos con múltiples hilos o 
+sesiones que dependían unos de otros para continuar su ejecución era común toparse con ejecuciones que se quedaban colgando
+incluso sin errores de compilación por procesos bloqueantes, los recuerdo bien porque eran mucho más difíciles de identificar porque no son errores que el IDE pueda detectar al compilar para chivartelos. 
+
