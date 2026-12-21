@@ -130,20 +130,32 @@ casos/20261221T124255Z_C15_diagnosticar.txt
 
 
 ## Parte D · Incidente 1 · INC-8NN
-- **Síntoma (con números):**
-- **Pasos del PB-8 seguidos (herramientas y vistas):**
-- **Causa raíz:**
-- **Arreglo aplicado (órdenes exactas) y por qué ese:**
-- **Verificación (archivo de evidencia con todo OK):**
-- **Prevención (qué evitaría que se repita) y qué precio aceptas:**
+
+-Síntoma: el DELETE de la cuenta 10139 (0 movimientos) no terminaba, sin error. Verificar daba 3 FALLO (sin índice de la FK, 1 sesión esperando, cuenta sin borrar).
+
+-Pasos del PB-8 (A): t8 bloqueos: la sesión 217 (bajas) esperaba en enq: TX, con ROW_WAIT_OBJ# en MOVIMIENTO, a la 61 (cafeteria, INACTIVE). t8 locks MOVIMIENTO: la 61 tenía TX X(6) y TM RX(3) en MOVIMIENTO. t8 fk U8: FK_MOV_CUENTA (ID_CUENTA) sin índice.
+
+-Causa raíz: la FK MOVIMIENTO.ID_CUENTA sin índice. Borrar en CUENTA obliga a esperar a cualquier transacción abierta en MOVIMIENTO.
+
+-Arreglo: t8 matar 61 (KILL '61,11495'). La baja terminó y se confirmó. Después, CREATE INDEX u8.ix_movimiento_id_cuenta ON u8.movimiento (id_cuenta) ONLINE; (0,92 s). El orden importa: el índice ONLINE habría esperado a la transacción abierta de la cafetería. Solo se mató al bloqueador raíz, no a todas las sesiones.
+
+-Verificación: incidentes/20261221T124421Z_INC-803_verificar.txt (todo OK). Antes del arreglo: incidentes/20261221T124355Z_INC-803_verificar.txt.
+
+-Prevención: indexar toda FK cuya tabla padre reciba DELETE o UPDATE de la clave (t8 fk en las revisiones). Precio: más espacio y algo más de coste en cada INSERT o UPDATE de MOVIMIENTO. La cafetería perdió su apunte sin confirmar y tiene que reintentarlo.
 
 ## Parte D · Incidente 2 · INC-8NN
-- **Síntoma (con números):**
-- **Pasos del PB-8 seguidos (herramientas y vistas):**
-- **Causa raíz:**
-- **Arreglo aplicado (órdenes exactas) y por qué ese:**
-- **Verificación (archivo de evidencia con todo OK):**
-- **Prevención (qué evitaría que se repita) y qué precio aceptas:**
+
+-Síntoma: la carga (UPDATE movimiento SET relleno = REVERSE(relleno), una transacción) fallaba con ORA-30036 en UNDO_L8. Verificar daba 2 FALLO.
+
+-Pasos del PB-8 (F): t8 undo: undo_tablespace = UNDO_L8, 10 MB, AUT = NO, 8,4 MB UNEXPIRED, ORA_30036 = 1 en V$UNDOSTAT. t8 parametros: retención de 900 s. Por C06, la carga necesita unos 44 MB de undo.
+
+-Causa raíz: el undo de la PDB es de 10 MB fijos, menos que la transacción más grande (unos 44 MB).
+
+-Arreglo: ALTER DATABASE DATAFILE '/opt/oracle/product/26ai/dbhomeFree/dbs/undo_l8_01.dbf' RESIZE 200M; y … AUTOEXTEND ON NEXT 50M MAXSIZE 2G;. Amplié en vez de partir la carga para que siga siendo atómica.
+
+-Verificación: incidentes/20261221T124517Z_INC-805_verificar.txt (todo OK). Antes: incidentes/20261221T124432Z_INC-805_verificar.txt.
+
+-Prevención: dimensionar el undo midiendo la transacción más grande en pruebas (USED_UBLK) con margen, y dejarlo autoextensible con un MAXSIZE. Precio: más disco, y una transacción desbocada puede hacer crecer el undo hasta el máximo.
 
 ## Parte E · Reflexión
 1. De los once casos ★, ¿cuál se parece más a algo que hayas visto en una aplicación real o en tus prácticas? ¿Qué harías distinto ahora?
